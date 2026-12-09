@@ -1,3 +1,8 @@
+# Project Priority & Audience Split
+
+- **Deprioritized — Indian Audience (`http://localhost:3000`)**: This Next.js repository (`/Users/Work/Documents/Master Folder/the-beauty-originals`) is secondary/deprioritized and reserved for the **Indian audience**.
+- **Primary — Global International Audience (`http://localhost:5173` / `http://localhost:5174`)**: The newer Vite + React site at `/Users/Work/.gemini/antigravity/scratch/the-beauty-originals` is the primary site and should be used for the **global / international audience**.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 # This is NOT the Next.js you know
