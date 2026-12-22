@@ -9,7 +9,6 @@ import {
 } from 'lucide-react';
 import type { Category, ThemeMode } from '../types';
 import { GLOBAL_CAPITALS, CATEGORIES_LIST } from '../data/mockEditorialData';
-import tboLogo from '../assets/logo.png';
 
 interface NavbarProps {
   categories?: readonly Category[];
@@ -154,7 +153,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <h1 className="sr-only">The Beauty Originals</h1>
             <img
-              src={tboLogo}
+              src="/images/tbo-logo.png"
               alt="The Beauty Originals"
               className={`h-14 sm:h-20 md:h-24 w-auto mx-auto object-contain transition-all duration-300 group-hover:opacity-85 ${
                 currentTheme === 'onyx' ? 'invert hue-rotate-180' : ''
@@ -162,8 +161,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             />
           </a>
 
-          <p className="mt-2.5 text-xs sm:text-sm font-sans tracking-[0.18em] uppercase opacity-70 font-normal max-w-xl">
-            we make Beauty Originals
+          <p className="mt-2.5 text-xs sm:text-sm font-sans tracking-[0.14em] opacity-75 font-normal max-w-xl">
+            We make Beauty Originals
           </p>
         </div>
       </div>
