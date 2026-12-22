@@ -4,6 +4,7 @@ import { CATEGORIES_LIST } from '../data/mockEditorialData';
 import { SlidersHorizontal, Clock } from 'lucide-react';
 
 interface CategoryFilterProps {
+  categories?: readonly Category[];
   selectedCategory: Category;
   onSelectCategory: (cat: Category) => void;
   selectedFormat: ContentFormat;
@@ -23,6 +24,7 @@ const FORMAT_OPTIONS: ContentFormat[] = [
 ];
 
 export const CategoryFilter: React.FC<CategoryFilterProps> = ({
+  categories = CATEGORIES_LIST,
   selectedCategory,
   onSelectCategory,
   selectedFormat,
@@ -37,7 +39,7 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({
     <div className="w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 border-b border-[#E5E7EB]">
       {/* Category Pills Bar */}
       <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-4">
-        {CATEGORIES_LIST.map((category) => {
+        {categories.map((category) => {
           const isSelected = selectedCategory === category;
           return (
             <button

@@ -12,6 +12,7 @@ import { GLOBAL_CAPITALS, CATEGORIES_LIST } from '../data/mockEditorialData';
 import tboLogo from '../assets/logo.png';
 
 interface NavbarProps {
+  categories?: readonly Category[];
   activeCategory: Category;
   onSelectCategory: (cat: Category) => void;
   onOpenSearch: () => void;
@@ -23,6 +24,7 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
+  categories = CATEGORIES_LIST,
   activeCategory,
   onSelectCategory,
   onOpenSearch,
@@ -143,33 +145,25 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* Main Luxury Masthead */}
-      <div className="py-6 sm:py-9 px-4 sm:px-8 text-center bg-transparent relative border-b border-[#E5E7EB]">
+      <div className="pt-4 pb-5 sm:pt-5 sm:pb-7 px-4 sm:px-8 text-center bg-transparent relative border-b border-[#E5E7EB]">
         <div className="max-w-7xl mx-auto flex flex-col items-center justify-center">
-          <div className="flex items-center justify-center space-x-3 mb-2">
-            <span className="h-px w-8 sm:w-16 bg-[#D1D5DB]"></span>
-            <span className="text-[10px] sm:text-xs tracking-[0.3em] font-sans font-semibold uppercase opacity-70">
-              The Digital Journal of Beauty Innovation & Culture
-            </span>
-            <span className="h-px w-8 sm:w-16 bg-[#D1D5DB]"></span>
-          </div>
-
           <a 
             href="#" 
             onClick={(e) => { e.preventDefault(); onSelectCategory('All Intelligence'); }}
-            className="group inline-block my-1"
+            className="group inline-block"
           >
             <h1 className="sr-only">The Beauty Originals</h1>
             <img
               src={tboLogo}
               alt="The Beauty Originals"
               className={`h-14 sm:h-20 md:h-24 w-auto mx-auto object-contain transition-all duration-300 group-hover:opacity-85 ${
-                currentTheme === 'onyx' ? 'invert' : ''
+                currentTheme === 'onyx' ? 'invert hue-rotate-180' : ''
               }`}
             />
           </a>
 
-          <p className="mt-2 text-xs sm:text-sm font-sans tracking-[0.18em] uppercase opacity-70 font-normal max-w-xl">
-            People · Ideas · Science · Business · Future of Global Beauty
+          <p className="mt-2.5 text-xs sm:text-sm font-sans tracking-[0.18em] uppercase opacity-70 font-normal max-w-xl">
+            we make Beauty Originals
           </p>
         </div>
       </div>
@@ -185,7 +179,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             
             {/* Desktop Navigation Links */}
             <div className="hidden lg:flex items-center space-x-7 overflow-x-auto py-2 nav-scrollbar">
-              {CATEGORIES_LIST.map((cat) => {
+              {categories.map((cat) => {
                 const isActive = activeCategory === cat;
                 return (
                   <button
@@ -250,7 +244,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="lg:hidden bg-[var(--bg-card)] border-b border-[#E5E7EB] px-6 py-5 transition-all">
             <div className="flex flex-col space-y-3">
               <p className="text-[10px] uppercase tracking-widest text-[#6B7280] font-bold">Editorial Desks</p>
-              {CATEGORIES_LIST.map((cat) => {
+              {categories.map((cat) => {
                 const isActive = activeCategory === cat;
                 return (
                   <button

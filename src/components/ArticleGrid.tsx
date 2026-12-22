@@ -4,6 +4,7 @@ import type { Article } from '../types';
 
 interface ArticleGridProps {
   articles: Article[];
+  isLoading?: boolean;
   onOpenArticle: (article: Article) => void;
   onToggleBookmark: (articleId: string) => void;
   bookmarkedIds: Set<string>;
@@ -12,11 +13,34 @@ interface ArticleGridProps {
 
 export const ArticleGrid: React.FC<ArticleGridProps> = ({
   articles,
+  isLoading = false,
   onOpenArticle,
   onToggleBookmark,
   bookmarkedIds,
   onPlayAudio
 }) => {
+  if (isLoading) {
+    return (
+      <section className="w-full max-w-7xl mx-auto px-4 sm:px-8 py-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-10">
+          {[0, 1, 2].map((idx) => (
+            <div
+              key={idx}
+              className={`bg-[var(--bg-card)] border border-[#E5E7EB] rounded-sm p-5 sm:p-6 animate-pulse ${
+                idx === 0 ? 'md:col-span-2 lg:col-span-2' : ''
+              }`}
+            >
+              <div className={`bg-[#E5E7EB] rounded-sm mb-5 ${idx === 0 ? 'aspect-[16/9]' : 'aspect-[4/3]'}`} />
+              <div className="h-3 bg-[#F3F4F6] rounded w-28 mb-3" />
+              <div className="h-7 bg-[#E5E7EB] rounded w-3/4 mb-3" />
+              <div className="h-12 bg-[#F3F4F6] rounded w-full" />
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+  }
+
   if (!articles || articles.length === 0) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-16 text-center">
@@ -51,11 +75,13 @@ export const ArticleGrid: React.FC<ArticleGridProps> = ({
                     isHighlight ? 'aspect-[16/9]' : 'aspect-[4/3]'
                   }`}
                 >
-                  <img
-                    src={article.coverImage}
-                    alt={article.title}
-                    className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                  />
+                  {article.coverImage && (
+                    <img
+                      src={article.coverImage}
+                      alt={article.title}
+                      className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                    />
+                  )}
                   <div className="absolute top-3 left-3 flex items-center space-x-2">
                     <span className="bg-[#171615]/90 backdrop-blur-sm text-[#F9FAFB] text-[10px] font-sans uppercase tracking-[0.16em] px-2 py-1 rounded font-semibold">
                       {article.category}
@@ -123,11 +149,13 @@ export const ArticleGrid: React.FC<ArticleGridProps> = ({
               {/* Footer Author & Actions */}
               <div className="pt-4 border-t border-[#E5E7EB] flex items-center justify-between text-xs font-sans mt-2">
                 <div className="flex items-center space-x-2.5">
-                  <img
-                    src={article.author.avatar}
-                    alt={article.author.name}
-                    className="w-7 h-7 rounded-full object-cover grayscale contrast-125 border border-[#E5E7EB]"
-                  />
+                  {article.author.avatar && (
+                    <img
+                      src={article.author.avatar}
+                      alt={article.author.name}
+                      className="w-7 h-7 rounded-full object-cover grayscale contrast-125 border border-[#E5E7EB]"
+                    />
+                  )}
                   <div>
                     <div className="font-bold text-[#171615] leading-none mb-0.5">
                       {article.author.name}

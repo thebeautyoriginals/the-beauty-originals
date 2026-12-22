@@ -24,6 +24,7 @@ export interface Article {
   subtitle: string;
   excerpt: string;
   content: string[];
+  firstParagraphIndex?: number;
   category: Category;
   format: ContentFormat;
   author: Author;

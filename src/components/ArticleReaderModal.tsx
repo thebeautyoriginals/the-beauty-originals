@@ -83,6 +83,14 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
     }
   };
 
+  const dropcapIndex =
+    article.firstParagraphIndex !== undefined
+      ? article.firstParagraphIndex
+      : article.content.findIndex(
+          (block) =>
+            !/^(•|\d+\.)\s/.test(block.trim()) && !/^[“"]/.test(block.trim())
+        );
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md transition-all">
       {/* Top Fixed Reading Progress Bar */}
@@ -195,25 +203,31 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
           </h1>
 
           {/* Subtitle / Decker */}
-          <p className="text-lg sm:text-xl font-sans opacity-85 leading-relaxed font-normal mb-8 pb-6 border-b border-[#E5E7EB]">
-            {article.subtitle}
-          </p>
+          {article.subtitle && (
+            <p className="text-lg sm:text-xl font-sans opacity-85 leading-relaxed font-normal mb-8 pb-6 border-b border-[#E5E7EB]">
+              {article.subtitle}
+            </p>
+          )}
 
           {/* Author Byline */}
           <div className="flex items-center justify-between pb-8 mb-8 border-b border-[#E5E7EB]">
             <div className="flex items-center space-x-4">
-              <img
-                src={article.author.avatar}
-                alt={article.author.name}
-                className="w-12 h-12 rounded-full object-cover grayscale contrast-125 border border-[#E5E7EB]"
-              />
+              {article.author.avatar && (
+                <img
+                  src={article.author.avatar}
+                  alt={article.author.name}
+                  className="w-12 h-12 rounded-full object-cover grayscale contrast-125 border border-[#E5E7EB]"
+                />
+              )}
               <div>
                 <div className="text-sm font-sans font-bold uppercase tracking-wider text-[#171615]">
                   {article.author.name}
                 </div>
-                <div className="text-xs font-sans opacity-70">
-                  {article.author.role} · {article.author.location}
-                </div>
+                {(article.author.role || article.author.location) && (
+                  <div className="text-xs font-sans opacity-70">
+                    {[article.author.role, article.author.location].filter(Boolean).join(' · ')}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -224,20 +238,22 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
           </div>
 
           {/* Featured Visual */}
-          <div className="mb-10">
-            <div className="aspect-[16/10] overflow-hidden rounded-sm bg-[#E5E7EB] border border-[#E5E7EB]">
-              <img
-                src={article.coverImage}
-                alt={article.title}
-                className="w-full h-full object-cover"
-              />
+          {article.coverImage && (
+            <div className="mb-10">
+              <div className="aspect-[16/10] overflow-hidden rounded-sm bg-[#E5E7EB] border border-[#E5E7EB]">
+                <img
+                  src={article.coverImage}
+                  alt={article.title}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              {article.coverImageCaption && (
+                <p className="mt-2 text-xs font-sans opacity-70 italic text-center">
+                  {article.coverImageCaption}
+                </p>
+              )}
             </div>
-            {article.coverImageCaption && (
-              <p className="mt-2 text-xs font-sans opacity-70 italic text-center">
-                {article.coverImageCaption}
-              </p>
-            )}
-          </div>
+          )}
 
           {/* Key Executive Takeaways Box */}
           {article.keyTakeaways && article.keyTakeaways.length > 0 && (
@@ -260,11 +276,11 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
           {/* Main Story Paragraphs */}
           <div className={`font-sans text-[#171615] space-y-6 ${getFontSizeClass()}`}>
             {article.content.map((paragraph, pIdx) => {
-              const isFirst = pIdx === 0;
+              const isDropcap = pIdx === dropcapIndex;
               return (
                 <p 
                   key={pIdx} 
-                  className={isFirst ? 'dropcap font-normal' : 'font-normal opacity-90'}
+                  className={isDropcap ? 'dropcap font-normal' : 'font-normal opacity-90'}
                 >
                   {paragraph}
                 </p>
@@ -279,9 +295,11 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
               <blockquote className="text-xl sm:text-2xl font-serif italic mb-4 leading-relaxed">
                 "{article.pullQuote.text}"
               </blockquote>
-              <cite className="text-xs font-sans uppercase tracking-widest text-[#D1D5DB] font-bold block not-italic">
-                — {article.pullQuote.attribution}
-              </cite>
+              {article.pullQuote.attribution && (
+                <cite className="text-xs font-sans uppercase tracking-widest text-[#D1D5DB] font-bold block not-italic">
+                  — {article.pullQuote.attribution}
+                </cite>
+              )}
             </div>
           )}
 

@@ -4,6 +4,7 @@ import { CATEGORIES_LIST } from '../data/mockEditorialData';
 import { ArrowUp, ArrowRight } from 'lucide-react';
 
 interface FooterProps {
+  categories?: readonly Category[];
   onSelectCategory: (cat: Category) => void;
   onOpenPitchDesk: () => void;
   onOpenAdvertise: () => void;
@@ -169,7 +170,12 @@ const TboInteractiveLogo: React.FC = () => {
   );
 };
 
-export const Footer: React.FC<FooterProps> = ({ onSelectCategory, onOpenPitchDesk, onOpenAdvertise }) => {
+export const Footer: React.FC<FooterProps> = ({
+  categories = CATEGORIES_LIST,
+  onSelectCategory,
+  onOpenPitchDesk,
+  onOpenAdvertise
+}) => {
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -239,7 +245,7 @@ export const Footer: React.FC<FooterProps> = ({ onSelectCategory, onOpenPitchDes
                 Editorial Desks
               </h3>
               <ul className="space-y-2.5 text-xs font-sans text-[#E5E7EB]/90">
-                {CATEGORIES_LIST.map((cat) => (
+                {categories.map((cat) => (
                   <li key={cat}>
                     <button
                       onClick={() => {

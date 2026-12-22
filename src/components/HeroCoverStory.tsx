@@ -108,18 +108,22 @@ export const HeroCoverStory: React.FC<HeroCoverStoryProps> = ({
           {/* Author & Action Bar */}
           <div className="pt-6 border-t border-[#E5E7EB] flex items-center justify-between mt-4">
             <div className="flex items-center space-x-3">
-              <img
-                src={coverStory.author.avatar}
-                alt={coverStory.author.name}
-                className="w-10 h-10 rounded-full object-cover grayscale contrast-125 border border-[#E5E7EB]"
-              />
+              {coverStory.author.avatar && (
+                <img
+                  src={coverStory.author.avatar}
+                  alt={coverStory.author.name}
+                  className="w-10 h-10 rounded-full object-cover grayscale contrast-125 border border-[#E5E7EB]"
+                />
+              )}
               <div>
                 <div className="text-xs font-sans font-bold tracking-wider uppercase text-[#171615]">
                   {coverStory.author.name}
                 </div>
-                <div className="text-[11px] font-sans opacity-70">
-                  {coverStory.author.role} · {coverStory.author.location}
-                </div>
+                {(coverStory.author.role || coverStory.author.location) && (
+                  <div className="text-[11px] font-sans opacity-70">
+                    {[coverStory.author.role, coverStory.author.location].filter(Boolean).join(' · ')}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -139,11 +143,13 @@ export const HeroCoverStory: React.FC<HeroCoverStoryProps> = ({
             onClick={() => onOpenArticle(coverStory)}
             className="relative overflow-hidden aspect-[4/5] rounded-sm cursor-pointer group bg-[#E5E7EB]"
           >
-            <img
-              src={coverStory.coverImage}
-              alt={coverStory.title}
-              className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-            />
+            {coverStory.coverImage && (
+              <img
+                src={coverStory.coverImage}
+                alt={coverStory.title}
+                className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+              />
+            )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-80 group-hover:opacity-60 transition-opacity"></div>
             
             <div className="absolute bottom-4 left-4 right-4 text-white">

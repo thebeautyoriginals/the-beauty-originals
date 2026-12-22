@@ -1,10 +1,19 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import type { Category, ContentFormat, Article, ThemeMode } from './types';
 import { 
   EDITORIAL_ARTICLES, 
   FOUNDER_SPOTLIGHTS, 
-  INDUSTRY_TRENDS 
+  INDUSTRY_TRENDS,
+  CATEGORIES_LIST
 } from './data/mockEditorialData';
+import {
+  fetchWordPressPosts,
+  fetchWordPressCategories
+} from './services/wordpressApi';
+import {
+  mapWordPressPostsToArticles,
+  mapWordPressCategories
+} from './services/wordpressMappers';
 
 import { Navbar } from './components/Navbar';
 import { HeroCoverStory } from './components/HeroCoverStory';
@@ -21,11 +30,109 @@ import { AdvertiseModal } from './components/AdvertiseModal';
 import { AudioPlayerBar } from './components/AudioPlayerBar';
 import { Footer } from './components/Footer';
 
+const TEMPORARY_CMS_TEST_SLUGS = new Set(['cms-integration-test', 'hello-world']);
+
+function isTemporaryTestArticle(article: Article): boolean {
+  return (
+    TEMPORARY_CMS_TEST_SLUGS.has(article.slug) ||
+    /^cms integration test\b/i.test(article.title.trim())
+  );
+}
+
+const INTENDED_COVER_STORY: Article =
+  EDITORIAL_ARTICLES.find((a) => a.isCoverStory) || EDITORIAL_ARTICLES[0];
+const INTENDED_SECONDARY_LEADS: Article[] = EDITORIAL_ARTICLES.filter(
+  (a) => a.isSecondaryLead
+);
+
 export function App() {
   // Navigation & Filter State
   const [activeCategory, setActiveCategory] = useState<Category>('All Intelligence');
   const [selectedFormat, setSelectedFormat] = useState<ContentFormat>('All Formats');
   const [selectedDuration, setSelectedDuration] = useState<'all' | 'short' | 'long'>('all');
+
+  // WordPress CMS Data State (with mock fallback)
+  const [articles, setArticles] = useState<Article[]>([]);
+  const [categories, setCategories] = useState<Category[]>([...CATEGORIES_LIST]);
+  const [isLoadingArticles, setIsLoadingArticles] = useState<boolean>(true);
+  const [articlesError, setArticlesError] = useState<string | null>(null);
+  const [isUsingMockFallback, setIsUsingMockFallback] = useState<boolean>(false);
+
+  const fetchWordPressBundle = useCallback(async (signal?: AbortSignal) => {
+    const [postsResult, categoriesResult] = await Promise.allSettled([
+      fetchWordPressPosts({ page: 1, perPage: 20, signal }),
+      fetchWordPressCategories({ signal })
+    ]);
+
+    let nextCategories: Category[] | null = null;
+    if (categoriesResult.status === 'fulfilled') {
+      const mappedCategories = mapWordPressCategories(categoriesResult.value).filter(
+        (cat) => cat !== 'All Intelligence'
+      );
+      if (mappedCategories.length > 0) {
+        nextCategories = ['All Intelligence', ...mappedCategories];
+      }
+    }
+
+    if (postsResult.status !== 'fulfilled') {
+      throw postsResult.reason;
+    }
+
+    return {
+      articles: mapWordPressPostsToArticles(postsResult.value.posts),
+      categories: nextCategories
+    };
+  }, []);
+
+  const handleRetryWordPress = useCallback(() => {
+    setIsLoadingArticles(true);
+    setArticlesError(null);
+    fetchWordPressBundle()
+      .then((res) => {
+        if (res.categories) setCategories(res.categories);
+        setArticles(res.articles);
+        setIsUsingMockFallback(false);
+      })
+      .catch((error: unknown) => {
+        const message =
+          error instanceof Error ? error.message : 'Unable to reach WordPress CMS.';
+        setArticlesError(message);
+        setArticles(EDITORIAL_ARTICLES);
+        setCategories([...CATEGORIES_LIST]);
+        setIsUsingMockFallback(true);
+      })
+      .finally(() => {
+        setIsLoadingArticles(false);
+      });
+  }, [fetchWordPressBundle]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchWordPressBundle(controller.signal)
+      .then((res) => {
+        if (controller.signal.aborted) return;
+        if (res.categories) setCategories(res.categories);
+        setArticles(res.articles);
+        setArticlesError(null);
+        setIsUsingMockFallback(false);
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        const message =
+          error instanceof Error ? error.message : 'Unable to reach WordPress CMS.';
+        setArticlesError(message);
+        setArticles(EDITORIAL_ARTICLES);
+        setCategories([...CATEGORIES_LIST]);
+        setIsUsingMockFallback(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsLoadingArticles(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [fetchWordPressBundle]);
 
   // Modals & Drawers State
   const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
@@ -90,18 +197,38 @@ export function App() {
     setBookmarkedIds(new Set());
   };
 
-  // Cover Story & Secondary Leads
+  // Cover Story & Secondary Leads (protect intended editorial cover story from temporary CMS test posts)
   const coverStory = useMemo(() => {
-    return EDITORIAL_ARTICLES.find((a) => a.isCoverStory) || EDITORIAL_ARTICLES[0];
-  }, []);
+    const wpCoverStory = articles.find(
+      (a) => a.isCoverStory && !isTemporaryTestArticle(a) && Boolean(a.coverImage)
+    );
+    return wpCoverStory || INTENDED_COVER_STORY;
+  }, [articles]);
 
   const secondaryLeads = useMemo(() => {
-    return EDITORIAL_ARTICLES.filter((a) => a.isSecondaryLead);
-  }, []);
+    const wpSecondaryLeads = articles.filter(
+      (a) => a.isSecondaryLead && !isTemporaryTestArticle(a)
+    );
+    return wpSecondaryLeads.length > 0 ? wpSecondaryLeads : INTENDED_SECONDARY_LEADS;
+  }, [articles]);
+
+  // Combined article lookup for bookmarks & related stories across live CMS + protected hero leads
+  const allKnownArticles = useMemo(() => {
+    const byId = new Map<string, Article>();
+    for (const article of articles) {
+      byId.set(article.id, article);
+    }
+    for (const fallback of [INTENDED_COVER_STORY, ...INTENDED_SECONDARY_LEADS]) {
+      if (!byId.has(fallback.id)) {
+        byId.set(fallback.id, fallback);
+      }
+    }
+    return Array.from(byId.values());
+  }, [articles]);
 
   // Filtered Articles calculation
   const filteredArticles = useMemo(() => {
-    return EDITORIAL_ARTICLES.filter((article) => {
+    return articles.filter((article) => {
       // Category Filter
       if (activeCategory !== 'All Intelligence' && article.category !== activeCategory) {
         return false;
@@ -119,25 +246,26 @@ export function App() {
       }
       return true;
     });
-  }, [activeCategory, selectedFormat, selectedDuration]);
+  }, [articles, activeCategory, selectedFormat, selectedDuration]);
 
   // Bookmarked articles list
   const bookmarkedArticlesList = useMemo(() => {
-    return EDITORIAL_ARTICLES.filter((a) => bookmarkedIds.has(a.id));
-  }, [bookmarkedIds]);
+    return allKnownArticles.filter((a) => bookmarkedIds.has(a.id));
+  }, [allKnownArticles, bookmarkedIds]);
 
   // Related articles for reader modal
   const relatedArticles = useMemo(() => {
     if (!selectedArticle) return [];
-    return EDITORIAL_ARTICLES.filter(
+    return allKnownArticles.filter(
       (a) => a.id !== selectedArticle.id && (a.category === selectedArticle.category || a.tags.some(t => selectedArticle.tags.includes(t)))
     );
-  }, [selectedArticle]);
+  }, [allKnownArticles, selectedArticle]);
 
   return (
     <div className={`min-h-screen theme-${currentTheme} bg-[var(--bg-primary)] text-[var(--text-primary)] transition-colors duration-300 font-sans`}>
       {/* Top Masthead & Global Navigation */}
       <Navbar
+        categories={categories}
         activeCategory={activeCategory}
         onSelectCategory={setActiveCategory}
         onOpenSearch={() => setIsSearchOpen(true)}
@@ -148,8 +276,25 @@ export function App() {
         onToggleTheme={setCurrentTheme}
       />
 
-      {/* Main Editorial Hero Cover Story (Shown prominently when browsing all or matching category) */}
-      {activeCategory === 'All Intelligence' && (
+      {/* Non-intrusive CMS Fallback Notice (only shown if WordPress fetch failed) */}
+      {isUsingMockFallback && articlesError && (
+        <div className="w-full bg-[#F3F4F6] border-b border-[#E5E7EB] px-4 sm:px-8 py-2 text-xs font-sans text-[#4B5563]">
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+            <span>
+              Live editorial feed unavailable ({articlesError}). Showing cached archive edition.
+            </span>
+            <button
+              onClick={handleRetryWordPress}
+              className="text-[11px] font-bold uppercase tracking-wider text-[#200006] hover:underline cursor-pointer shrink-0"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Main Editorial Hero Cover Story (Shown prominently when browsing all) */}
+      {activeCategory === 'All Intelligence' && coverStory && (
         <HeroCoverStory
           coverStory={coverStory}
           secondaryLeads={secondaryLeads}
@@ -162,6 +307,7 @@ export function App() {
 
       {/* Category Navigation & Multi-Format Filters */}
       <CategoryFilter
+        categories={categories}
         selectedCategory={activeCategory}
         onSelectCategory={setActiveCategory}
         selectedFormat={selectedFormat}
@@ -174,6 +320,7 @@ export function App() {
       {/* Editorial Article Grid */}
       <ArticleGrid
         articles={filteredArticles}
+        isLoading={isLoadingArticles}
         onOpenArticle={setSelectedArticle}
         onToggleBookmark={handleToggleBookmark}
         bookmarkedIds={bookmarkedIds}
@@ -191,6 +338,7 @@ export function App() {
 
       {/* Publication Footer & Global Bureaus */}
       <Footer 
+        categories={categories}
         onSelectCategory={setActiveCategory} 
         onOpenPitchDesk={() => setIsPitchDeskOpen(true)}
         onOpenAdvertise={() => setIsAdvertiseOpen(true)}
@@ -221,7 +369,7 @@ export function App() {
       <SearchModal
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
-        articles={EDITORIAL_ARTICLES}
+        articles={allKnownArticles}
         founders={FOUNDER_SPOTLIGHTS}
         onOpenArticle={setSelectedArticle}
       />
