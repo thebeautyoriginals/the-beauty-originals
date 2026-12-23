@@ -197,11 +197,18 @@ export function App() {
     setBookmarkedIds(new Set());
   };
 
-  // Cover Story & Secondary Leads (protect intended editorial cover story from temporary CMS test posts)
+  // Cover Story & Secondary Leads (prefer sticky WP post, then latest Biotech & Science WP post, then mock fallback)
   const coverStory = useMemo(() => {
-    const wpCoverStory = articles.find(
-      (a) => a.isCoverStory && !isTemporaryTestArticle(a) && Boolean(a.coverImage)
-    );
+    const wpCoverStory =
+      articles.find(
+        (a) => a.isCoverStory && !isTemporaryTestArticle(a) && Boolean(a.coverImage)
+      ) ||
+      articles.find(
+        (a) =>
+          a.category === 'Biotech & Science' &&
+          !isTemporaryTestArticle(a) &&
+          Boolean(a.coverImage)
+      );
     return wpCoverStory || INTENDED_COVER_STORY;
   }, [articles]);
 

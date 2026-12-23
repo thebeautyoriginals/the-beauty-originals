@@ -84,9 +84,11 @@ export const HeroCoverStory: React.FC<HeroCoverStoryProps> = ({
             </h2>
 
             {/* Subtitle / Excerpt - Inter */}
-            <p className="text-sm sm:text-base font-sans leading-relaxed opacity-85 font-normal mb-6">
-              {coverStory.subtitle}
-            </p>
+            {(coverStory.subtitle || coverStory.excerpt) && (
+              <p className="text-sm sm:text-base font-sans leading-relaxed opacity-85 font-normal mb-6">
+                {coverStory.subtitle || coverStory.excerpt}
+              </p>
+            )}
 
             {/* Key Intelligence Metrics Pill Group */}
             {coverStory.metrics && (
